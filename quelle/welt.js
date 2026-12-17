@@ -475,13 +475,13 @@ rig.position.set(START.x, floorAt(START.x, START.z), START.z); camera.rotation.y
 
 // Controller und Teleport
 let aim = null, target = null, snapped = false;
-const hands = [0, 1].map(i => {
+const hands = [0, 1, 2, 3].map(i => {
   const c = renderer.xr.getController(i); rig.add(c);
   c.add(new THREE.Mesh(new Kit(0, 0, 0, 0).box(WHITE, 0, -.02, .03, .035, .04, .12).cyl(LIME, 0, .022, 0, .012, .012).geo(), plastic));
   c.addEventListener('connected', e => { c.userData.src = e.data; });
   c.addEventListener('disconnected', () => { c.userData.src = null; if (aim === c) aim = null; });
   c.addEventListener('selectstart', () => { aim = c; });
-  c.addEventListener('selectend', () => { if (aim === c && target) goTo(target.x, target.z); aim = null; });
+  c.addEventListener('selectend', () => { if (aim === c && target) { goTo(target.x, target.z); help.visible = false; } aim = null; });
   return c;
 });
 const marker = new THREE.Mesh(new THREE.TorusGeometry(.45, .06, 8, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: YEL })); marker.visible = false; scene.add(marker);
@@ -494,23 +494,44 @@ function teleportAim() {
   if (target) { marker.visible = true; marker.position.set(target.x, floorAt(target.x, target.z) + .08, target.z); }
 }
 function vrInput(dt) {
-  for (const c of hands) {
-    const s = c.userData.src; if (!s?.gamepad) continue; const ax = s.gamepad.axes, x = ax[2] ?? 0, y = ax[3] ?? 0;
-    if (s.handedness === 'right') { if (Math.abs(x) > .7 && !snapped) { turn(-Math.sign(x) * Math.PI / 6); snapped = true; } else if (Math.abs(x) < .3) snapped = false; }
-    else if (Math.hypot(x, y) > .15) walk(x, y, dt, s.gamepad.buttons[3]?.pressed);
+  let turnX = 0;
+  for (const src of renderer.xr.getSession()?.inputSources ?? []) {
+    const ax = src.gamepad?.axes; if (!ax || ax.length < 2) continue;
+    let x = ax[0], y = ax[1]; if (ax.length >= 4 && Math.hypot(ax[2], ax[3]) > Math.hypot(x, y)) { x = ax[2]; y = ax[3]; }
+    if (src.handedness === 'right') { if (Math.abs(x) > Math.abs(y)) { turnX = x; continue; } x = 0; }
+    if (Math.hypot(x, y) > .15) { walk(x, y, dt, src.gamepad.buttons[3]?.pressed); help.visible = false; }
   }
+  if (Math.abs(turnX) > .6 && !snapped) { turn(-Math.sign(turnX) * Math.PI / 6); snapped = true; } else if (Math.abs(turnX) < .3) snapped = false;
   teleportAim();
 }
+// Hinweistafel in VR, verschwindet beim ersten Schritt
+const help = (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#fffdf4'; x.beginPath(); x.roundRect(0, 0, 1024, 512, 40); x.fill(); x.fillStyle = '#17352b'; x.textBaseline = 'middle';
+  x.font = '600 60px system-ui, sans-serif'; x.fillText('So bewegst du dich', 60, 85); x.font = '42px system-ui, sans-serif';
+  ['Linker Stick: laufen', 'Rechter Stick: drehen und laufen', 'Zeigefingertaste halten, zielen, loslassen: springen', 'Ohne Controller: Daumen und Zeigefinger', 'zusammendrücken, zielen, loslassen'].forEach((t, i) => x.fillText(t, 60, 180 + i * 64));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false })); m.position.set(0, 1.35, -1.9); m.visible = false; rig.add(m); return m;
+})();
 
 // PC
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (/^Key[WASD]$|^Arrow/.test(e.code)) document.getElementById('ui').classList.add('klein'); if (e.code === 'KeyM') toggleSound(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-let drag = null; const cvs = renderer.domElement;
-cvs.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cvs.setPointerCapture(e.pointerId); startSound(); });
-cvs.addEventListener('pointerup', () => { drag = null; });
-cvs.addEventListener('pointermove', e => { if (!drag) return; camera.rotation.y += (e.clientX - drag[0]) * .004; camera.rotation.x = clamp(camera.rotation.x + (e.clientY - drag[1]) * .004, -1.4, 1.4); drag = [e.clientX, e.clientY]; });
+let drag = null, moved = 0, glide = null, joy = [0, 0], wheel = 0; const cvs = renderer.domElement;
+cvs.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; moved = 0; cvs.setPointerCapture(e.pointerId); startSound(); });
+cvs.addEventListener('pointerup', e => { // kurzes Tippen: dorthin gehen
+  drag = null; if (moved > 12) return; const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+  const p = ray.ray.origin.clone(); for (let i = 0; i < 400; i++) { p.addScaledVector(ray.ray.direction, .15); if (p.y < floorAt(p.x, p.z)) { glide = { x: p.x, z: p.z, t: 0 }; break; } }
+});
+cvs.addEventListener('wheel', e => { e.preventDefault(); wheel = clamp(wheel + e.deltaY * .004, -1.2, 1.2); }, { passive: false });
+const pad = document.getElementById('pad'), knob = pad.firstElementChild;
+const padMove = e => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); joy = [x / l, y / l]; knob.style.transform = `translate(${joy[0] * 38}px,${joy[1] * 38}px)`; };
+pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); padMove(e); startSound(); });
+pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
+for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { joy = [0, 0]; knob.style.transform = ''; });
+cvs.addEventListener('pointermove', e => { if (!drag) return; moved += Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]); camera.rotation.y += (e.clientX - drag[0]) * .004; camera.rotation.x = clamp(camera.rotation.x + (e.clientY - drag[1]) * .004, -1.4, 1.4); drag = [e.clientX, e.clientY]; });
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ---------- Klang: Wasserrauschen und Voegel, direkt erzeugt ----------
@@ -536,18 +557,23 @@ else navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) noVR(
 btn.addEventListener('click', async () => {
   startSound();
   try {
-    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }), yaw = camera.rotation.y;
-    await renderer.xr.setSession(s); rig.rotation.y = yaw;
-    s.addEventListener('end', () => { const y = rig.rotation.y; rig.rotation.y = 0; camera.position.set(0, 1.7, 0); camera.rotation.set(0, y, 0); camera.fov = 70; aim = null; arc.visible = marker.visible = false; setTimeout(() => dispatchEvent(new Event('resize'))); });
+    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }), yaw = camera.rotation.y;
+    await renderer.xr.setSession(s); rig.rotation.y = yaw; help.visible = true; glide = null;
+    s.addEventListener('end', () => { const y = rig.rotation.y; rig.rotation.y = 0; camera.position.set(0, 1.7, 0); camera.rotation.set(0, y, 0); camera.fov = 70; aim = null; arc.visible = marker.visible = help.visible = false; setTimeout(() => dispatchEvent(new Event('resize'))); });
   } catch (e) { note.textContent = 'VR konnte nicht starten: ' + e.message; }
 });
 
 // ---------- Schleife ----------
 let last = 0;
 renderer.setAnimationLoop(ms => {
-  const dt = Math.min(.05, (ms - last) / 1000); last = ms; animate(ms / 1000);
+  const dt = clamp((ms - last) / 1000, 0, .05); last = ms; animate(ms / 1000);
   if (renderer.xr.isPresenting) vrInput(dt);
-  else { const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); if (x || y) walk(x / Math.hypot(x, y), y / Math.hypot(x, y), dt, keys.ShiftLeft); }
+  else { const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); 
+    if (x || y) { glide = null; walk(x / Math.hypot(x, y), y / Math.hypot(x, y), dt, keys.ShiftLeft); }
+    else if (joy[0] || joy[1]) { glide = null; walk(joy[0], joy[1], dt); }
+    else if (Math.abs(wheel) > .02) { glide = null; walk(0, Math.sign(wheel), dt); wheel -= Math.sign(wheel) * Math.min(Math.abs(wheel), dt * 2); }
+    else if (glide) { camera.getWorldPosition(head); const gx = glide.x - head.x, gz = glide.z - head.z, l = Math.hypot(gx, gz), v = Math.min(l, TEMPO * 1.6 * dt); if (l < .1 || (glide.t += dt) > 12) glide = null; else step(gx / l * v, gz / l * v); }
+  }
   camera.getWorldPosition(head); rig.position.y += (floorAt(head.x, head.z) - rig.position.y) * Math.min(1, dt * 12);
   if (riverGain) riverGain.gain.value = .03 + .3 * (1 - smooth(0, 22, shore(head.x, head.z)));
   renderer.render(scene, camera);

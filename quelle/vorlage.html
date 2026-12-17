@@ -9,9 +9,13 @@ canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing
 #vr{font:600 17px system-ui,sans-serif;padding:11px 18px;border:0;border-radius:7px;background:#0d6b39;color:#fff;cursor:pointer}
 #vr:disabled{background:#d9ddd2;color:#4d5b52;cursor:default}#vr:focus-visible{outline:3px solid #f6c71e}
 p{margin:9px 0 0;font-size:14px}.klein p,#note:empty{display:none}
+#pad{position:fixed;right:20px;bottom:20px;width:128px;height:128px;border-radius:50%;background:#fffdf4b8;border:2px solid #0d6b39;display:grid;place-items:center;touch-action:none;cursor:pointer}
+#pad i{width:52px;height:52px;border-radius:50%;background:#0d6b39;pointer-events:none}
+@media(max-width:560px){#ui{max-width:calc(100vw - 210px);padding:10px 12px}#ui p+p{display:none}}
 </style></head><body>
 <div id="load">Die Welt wird gebaut …</div>
 <div id="ui"><button id="vr">In VR starten</button><p id="note"></p>
-<p>PC: W A S D laufen, Umschalt rennen, Maus ziehen zum Umsehen, M Ton an/aus</p>
-<p>Quest: linker Stick laufen, rechter Stick drehen, Zeigefingertaste halten und loslassen zum Teleportieren</p></div>
+<p>Ohne VR: auf den Boden tippen oder den grünen Knopf ziehen zum Laufen, Bild ziehen zum Umsehen. PC auch mit W A S D, M für Ton.</p>
+<p>In VR: linker Stick laufen, rechter Stick drehen, Zeigefingertaste zum Springen.</p></div>
+<div id="pad" role="img" aria-label="Laufen: Knopf in eine Richtung ziehen"><i></i></div>
 <script>/*CODE*/</script></body></html>
