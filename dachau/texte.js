@@ -131,7 +131,7 @@ export const STATIONEN = [
     },
   },
   {
-    pos: [0, -14], look: [0, 17], panorama: 'bilder/pano/wirtschaftsgebaeude.jpg', blick: 0.74, panoQuelle: 'https://commons.wikimedia.org/wiki/File:2023-06-04_122242_Dachau_KZ-Gedenkst%C3%A4tte.jpg',
+    pos: [0, -5], look: [0, 17], panorama: 'bilder/pano/wirtschaftsgebaeude.jpg', blick: 0.74, panoQuelle: 'https://commons.wikimedia.org/wiki/File:2023-06-04_122242_Dachau_KZ-Gedenkst%C3%A4tte.jpg',
     fotos: [F.kleidung],
     title: {
       de: 'Das Wirtschaftsgebäude',

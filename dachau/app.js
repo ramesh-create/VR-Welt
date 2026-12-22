@@ -24,7 +24,7 @@ renderer.xr.setReferenceSpaceType('local-floor');
 $('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const SKY = 0xc4cacf;
+const SKY = 0xc9d9e8;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 80, 560);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 1500);
@@ -34,8 +34,8 @@ const rig = new THREE.Group();
 rig.add(camera);
 scene.add(rig);
 
-scene.add(new THREE.HemisphereLight(0xeef1f4, 0x5d5a4c, 2.2));
-const sun = new THREE.DirectionalLight(0xfff6ea, 1.8);
+scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8a8570, 2.9));
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.3);
 sun.position.set(-60, 90, 45);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -121,6 +121,45 @@ const brick = (g, w, h) => {
 };
 const texMat = (draw, rx, ry = 1) => new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, draw, rx, ry) });
 
+/* Gezeichnete Fassaden nach den echten Fotos: weiße Sprossenfenster, Fensterbank.
+   rows = Fensterreihen [oben, Höhe] als Anteil der Wandhöhe; ein Bild = ein Fensterfeld */
+function facade({ wall, frame = '#f3f1ea', glass = '#3b434b', rows = [[.3, .4]], win = .42, cols = 2, panes = 3, boards = false }) {
+  return (g, w, h) => {
+    g.fillStyle = wall; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${rnd() * .05})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    if (boards) { g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 2; for (let x = 0; x < w; x += 12) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 10, w, 10);                        // Sockel
+    for (const [top, hh] of rows) {
+      const x0 = w * (1 - win) / 2, ww = w * win, y0 = h * top, wh = h * hh, f = Math.max(3, w * .025);
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x0 - f, y0 - f, ww + 2 * f, wh + 2 * f);  // Laibung
+      g.fillStyle = frame; g.fillRect(x0, y0, ww, wh);
+      g.fillStyle = glass; g.fillRect(x0 + f, y0 + f, ww - 2 * f, wh - 2 * f);
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x0 + f, y0 + f, (ww - 2 * f) * .45, wh - 2 * f);
+      g.fillStyle = frame;
+      for (let c = 1; c < cols; c++) g.fillRect(x0 + ww * c / cols - f / 2, y0, f, wh);
+      for (let r = 1; r < panes; r++) g.fillRect(x0, y0 + wh * r / panes - f / 2, ww, f);
+      g.fillStyle = '#d9d5cc'; g.fillRect(x0 - f * 1.5, y0 + wh, ww + f * 3, f * 1.4);     // Fensterbank
+    }
+  };
+}
+const facadeMat = (opts, rx, ry = 1) => new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, facade(opts), rx, ry) });
+// Sichtbeton mit Schalbrett-Fugen und Regenspuren (Mahnmal)
+const concrete = (g, w, h) => {
+  g.fillStyle = '#aaa79f'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${rnd() * .08})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 2);
+  for (let i = 0; i < 14; i++) { const x = rnd() * w; g.fillStyle = `rgba(90,70,60,${.05 + rnd() * .08})`; g.fillRect(x, 0, 3 + rnd() * 10, h * (.2 + rnd() * .6)); }
+};
+// Kapelle: runde, ungleiche Flusssteine
+const fieldstone = (g, w, h) => {
+  g.fillStyle = '#6f6a63'; g.fillRect(0, 0, w, h);
+  for (let y = 4; y < h; y += 16) for (let x = (y / 16 % 2) * 9; x < w; x += 15 + rnd() * 8) {
+    const v = 150 + rnd() * 70 | 0;
+    g.fillStyle = `rgb(${v},${v - 6 - rnd() * 14 | 0},${v - 16 - rnd() * 20 | 0})`;
+    g.beginPath(); g.ellipse(x, y + rnd() * 3, 6 + rnd() * 4, 5 + rnd() * 3, rnd(), 0, 7); g.fill();
+  }
+};
+
 function instanced(geo, mat, list) {
   const im = new THREE.InstancedMesh(geo, M(mat), list.length);
   const o = new THREE.Object3D();
@@ -136,7 +175,7 @@ function instanced(geo, mat, list) {
 }
 
 /* ---------- Gelände ---------- */
-// Boden-Texturen aus Rauschen: Gras und Kies
+// Boden-Texturen aus Rauschen: Gras und heller Kies wie auf den Fotos
 const noiseTex = (base, spread, size, rep) => canvasTex(size, size, (g, w, h) => {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
   for (let i = 0; i < w * h / 3; i++) {
@@ -145,59 +184,109 @@ const noiseTex = (base, spread, size, rep) => canvasTex(size, size, (g, w, h) =>
     g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
   }
 }, rep, rep);
-const grasMat = new THREE.MeshLambertMaterial({ map: noiseTex('#66704e', 70, 256, 400) });
-const kiesMat = new THREE.MeshLambertMaterial({ map: noiseTex('#bdb8ab', 90, 256, 1) });
+const grasMat = new THREE.MeshLambertMaterial({ map: noiseTex('#6b8443', 70, 256, 400) });
+const kiesTex = noiseTex('#d3cfc6', 80, 256, 1);
+const kiesMat = new THREE.MeshLambertMaterial({ map: kiesTex });
 kiesMat.map.repeat.set(70, 145);
-const wegMat = new THREE.MeshLambertMaterial({ map: noiseTex('#a8a397', 80, 256, 1) });
+const kies = (w, d) => { const tx = kiesTex.clone(); tx.repeat.set(w / 3, d / 3); tx.needsUpdate = true; return new THREE.MeshLambertMaterial({ map: tx }); };
+const wegMat = new THREE.MeshLambertMaterial({ map: noiseTex('#c4bfb4', 80, 256, 1) });
 wegMat.map.repeat.set(4, 110);
-flat(1600, 1600, 0, -150, grasMat, 0);
+flat(1600, 1600, 0, -150, grasMat, -0.06);
 flat(206, 434, 0, -155, kiesMat, 0.02);            // Kies im Häftlingslager
 flat(10, 285, 0, -205, wegMat, 0.03);              // Lagerstraße
+for (const x of [-7, 7]) flat(2.6, 278, x, -205, grasMat, 0.035);   // Grasstreifen unter den Pappeln
+flat(60, 54, -150, -20, kies(60, 54), 0.02);       // Kiesplatz vor dem Jourhaus
 flat(6, 330, -129, -255, 0x47565c, 0.03);          // Würm
 flat(4, 10, -129, -255, 0x8a857a, 0.06);           // Brücke zum Krematorium
 flat(26, 3, -137, -255, 0xa49f93, 0.04);           // Weg zum Krematorium
 
-/* Pappeln entlang der Lagerstraße */
-const poplars = [];
-for (let z = -68; z > -342; z -= 8) for (const x of [-7, 7]) poplars.push([x, z]);
-instanced(new THREE.CylinderGeometry(.18, .25, 4, 6), 0x4b4036, poplars.map(p => [p[0], 2, p[1]]));
-instanced(new THREE.SphereGeometry(1, 8, 6), 0x4f6138, poplars.map(p => [p[0], 8.5, p[1], [1.7, 6, 1.7]]));
+/* Bäume mit Farbvielfalt (Laubbäume wie auf den Fotos) */
+const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+function leafy(list, colors) {   // list: [x, y, z, [sx, sy, sz]]
+  const im = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), list.length);
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach((p, i) => {
+    o.position.set(p[0], p[1], p[2]); o.rotation.set(rnd(), rnd() * 6, rnd()); o.scale.set(...p[3]); o.updateMatrix();
+    im.setMatrixAt(i, o.matrix);
+    im.setColorAt(i, c.set(colors[Math.floor(rnd() * colors.length)]).offsetHSL(0, 0, (rnd() - .5) * .06));
+  });
+  scene.add(im);
+  return im;
+}
+const LAUB = ['#4f7a2c', '#5e8a33', '#456f2a', '#6b9440', '#3f6526'];
+// Laubbaum: Stamm + drei Kronenballen
+function laubbaeume(list) {   // list: [x, z, s]
+  instanced(new THREE.CylinderGeometry(.22, .35, 1, 6), 0x5a4a3c, list.map(([x, z, s]) => [x, 2.2 * s, z, [s, 4.4 * s, s]]));
+  const crowns = [];
+  for (const [x, z, s] of list) {
+    crowns.push([x, 6.8 * s, z, [3.6 * s, 3 * s, 3.6 * s]]);
+    crowns.push([x + 1.8 * s, 6 * s, z + .8 * s, [2.6 * s, 2.2 * s, 2.6 * s]]);
+    crowns.push([x - 1.5 * s, 7.6 * s, z - 1 * s, [2.4 * s, 2.2 * s, 2.4 * s]]);
+  }
+  leafy(crowns, LAUB);
+}
 
-/* Baracken: 2 Nachbauten, Rest als Fundamente */
-const woodMat = texMat(windowWall('#6a5541', '#e4dfd3', '#2b2f33', true), 13);
+/* Pappeln entlang der Lagerstraße: hoch und schlank wie auf dem Foto */
+const poplars = [];
+for (let z = -68; z > -342; z -= 8) for (const x of [-7, 7]) poplars.push([x + (rnd() - .5) * .4, z]);
+instanced(new THREE.CylinderGeometry(.22, .34, 1, 6), 0x5b5046, poplars.map(p => [p[0], 3, p[1], [1, 6, 1]]));
+const pCrowns = [];
+for (const [x, z] of poplars) {
+  const s = .85 + rnd() * .3;
+  pCrowns.push([x, 12 * s, z, [1.7, 8 * s, 1.7]]);
+  pCrowns.push([x + (rnd() - .5) * .6, 17 * s, z + (rnd() - .5) * .6, [1.1, 4 * s, 1.1]]);
+}
+leafy(pCrowns, ['#5d8838', '#6b9642', '#4f7b30']);
+
+/* Baracken: 2 Nachbauten (hellgraue Holzwände, weiße Fenster), Rest als Fundamente */
+const woodMat = facadeMat({ wall: '#cfcbc1', rows: [[.28, .38]], win: .36, boards: true }, 13);
 for (let i = 0; i < 17; i++) {
   const z = -77 - i * 16;
   for (const s of [-1, 1]) {
     const x = s * 54;
     if (i === 0) {
       box(80, 3.2, 10, x, 0, z, woodMat);
-      gable(81, 11, 2.4, x, 3.2, z, 0x4b4a47);
+      gable(81, 11, 2.4, x, 3.2, z, 0x5a5a58);
     } else {
-      box(80, 0.35, 10, x, 0, z, 0x9b978e);
-      flat(78, 8, x, z, 0x86827a, 0.37);
-      box(1.2, 0.7, 0.4, s * 15.5, 0, z + 3.5, 0x8f8b83);   // Nummernstein
+      box(80, 0.35, 10, x, 0, z, 0xb4b0a6);
+      flat(78, 8, x, z, 0xc9c5bb, 0.37);
+      box(1.2, 0.7, 0.4, s * 15.5, 0, z + 3.5, 0x9d998f);   // Nummernstein
     }
   }
 }
 
-/* Wirtschaftsgebäude */
-const plaster = (c, rx) => texMat(windowWall(c, '#6d6a63', '#33373b', false), rx);
-box(180, 7, 14, 0, 0, 17, plaster('#d8d2c4', 30));
-gable(182, 15, 3.5, 0, 7, 17, 0x5d4a40);
+/* Wirtschaftsgebäude: weiß, Sprossenfenster, dunkles Dach, Mittelbau mit hohen Fenstern */
+const WEISS = '#eeebe4';
+const plaster = (c, rx) => facadeMat({ wall: c, rows: [[.3, .42]], win: .36, cols: 2, panes: 3 }, rx);
+box(180, 7, 14, 0, 0, 17, plaster(WEISS, 30));
+gable(182, 15.5, 3.5, 0, 7, 17, 0x5b5049);
 for (const s of [-1, 1]) {
-  box(16, 7, 28, s * 82, 0, 38, plaster('#d8d2c4', 4));
-  gable(29, 17, 3.5, s * 82, 7, 38, 0x5d4a40, false);
+  box(16, 7, 28, s * 82, 0, 38, plaster(WEISS, 4));
+  gable(29, 17.5, 3.5, s * 82, 7, 38, 0x5b5049, false);
+}
+// Mittelbau mit großen Fenstern (wie auf dem Foto)
+box(16, 9, 8, 0, 0, 6, facadeMat({ wall: WEISS, rows: [[.3, .48]], win: .62, cols: 4, panes: 5 }, 3));
+gable(8.5, 17, 4, 0, 9, 6, 0x5b5049, false);
+// Laternenmasten aus Beton mit schrägem Arm entlang der Fassade
+for (let x = -84; x <= 84; x += 14) {
+  if (Math.abs(x) < 10) continue;
+  box(.3, 6.5, .3, x, 0, 4.5, 0x9d9a93);
+  const arm = box(.2, .2, 1.6, x, 6.2, 3.9, 0x9d9a93); arm.rotation.x = -.35;
 }
 /* Bunker */
-box(110, 3.6, 9, 0, 0, 52, plaster('#c9c3b6', 22));
+box(110, 3.6, 9, 0, 0, 52, facadeMat({ wall: '#dedad1', rows: [[.35, .25]], win: .22, cols: 1, panes: 2 }, 22));
 gable(111, 9.6, 1.4, 0, 3.6, 52, 0x55524c);
 
-/* Jourhaus mit Tor */
+/* Jourhaus mit Tor: zweistöckig, weiß, rotes Walmdach, hölzerner Wachaufbau */
 const jx = -117, jz = -20;
-box(14, 8, 12, jx, 0, jz - 9, plaster('#e2dccf', 2));
-box(14, 8, 12, jx, 0, jz + 9, plaster('#e2dccf', 2));
-box(14, 4.4, 6, jx, 3.6, jz, 0xe2dccf);
-hip(15, 31, 5, jx, 8, jz, 0x6b3a2c);
+const jourMat = n => facadeMat({ wall: WEISS, rows: [[.2, .22], [.6, .22]], win: .4, cols: 2, panes: 2 }, n);
+box(12, 7.5, 14.8, jx, 0, jz - 9.6, jourMat(4));
+box(12, 7.5, 14.8, jx, 0, jz + 9.6, jourMat(4));
+box(12, 3.9, 4.4, jx, 3.6, jz, facadeMat({ wall: WEISS, rows: [[.2, .45]], win: .4, cols: 2, panes: 2 }, 1));
+flat(11.8, 4.4, jx, jz, 0x8f8a80, 0.05);            // Durchfahrt
+hip(13.5, 35, 3.6, jx, 7.5, jz, 0xa9533a);
+box(5.2, 3.8, 6.4, jx, 9.2, jz, facadeMat({ wall: '#5b4634', frame: '#e9e4d8', rows: [[.25, .4]], win: .6, cols: 3, panes: 1, boards: true }, 2));
+hip(6.4, 7.6, 1.5, jx, 13, jz, 0x4a3a30);
 const gateTex = canvasTex(512, 320, (g, w, h) => {
   g.clearRect(0, 0, w, h);
   g.fillStyle = '#1f1f1f';
@@ -208,9 +297,9 @@ const gateTex = canvasTex(512, 320, (g, w, h) => {
   g.fillText('ARBEIT MACHT FREI', w / 2, 56);
 });
 gateTex.wrapS = gateTex.wrapT = THREE.ClampToEdgeWrapping;
-const gate = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.6),
+const gate = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.4),
   new THREE.MeshLambertMaterial({ map: gateTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }));
-gate.position.set(jx - 6.9, 1.8, jz);
+gate.position.set(jx - 6.05, 1.7, jz);
 gate.rotation.y = -Math.PI / 2;
 scene.add(gate);
 
@@ -260,27 +349,41 @@ box(14, 4, 9, -178, 0, -268, brickMat(3));
 gable(15, 10, 2.2, -178, 4, -268, 0x4f3a30);
 box(1.8, 12, 1.8, -172, 0, -268, brickMat(1));
 
-/* Bäume rund um das Lager */
+/* Laubbäume rund um das Lager */
 const trees = [];
 while (trees.length < 420) {
   const x = -320 + rnd() * 640, z = -520 + rnd() * 700;
   const insideCamp = x > -128 && x < 128 && z > -395 && z < 80;
   const nearCrem = x > -215 && x < -142 && z > -305 && z < -248;
   const nearPath = x > -150 && x < -124 && Math.abs(z + 255) < 6;
-  const nearJour = x > -160 && x < -124 && Math.abs(z + 20) < 14;
+  const nearJour = x > -182 && x < -124 && Math.abs(z + 20) < 28;
   if (insideCamp || nearCrem || nearPath || nearJour || Math.abs(x + 129) < 5) continue;
-  const s = 0.8 + rnd() * 0.7;
-  trees.push([x, z, s]);
+  trees.push([x, z, 1 + rnd() * 0.8]);
 }
-instanced(new THREE.CylinderGeometry(.25, .35, 3, 5), 0x4b4036, trees.map(([x, z, s]) => [x, 1.5 * s, z, [s, s, s]]));
-instanced(new THREE.ConeGeometry(2.6, 9, 7), 0x3e5133, trees.map(([x, z, s]) => [x, (3 + 4.5) * s, z, [s, s, s]]));
+// Große Bäume seitlich vom Kiesplatz vor dem Jourhaus (wie auf dem Foto)
+for (const z of [-56, -50, -44, 8, 14, 20]) trees.push([-150 + (rnd() - .5) * 30, z, 1.4 + rnd() * .4]);
+// Bäume und Wiese bei den Gedenkorten im Norden
+for (const [x, z] of [[-14, -346], [-22, -356], [14, -347], [22, -357], [-55, -346], [55, -347], [-90, -350], [80, -352], [-10, -372], [12, -372]])
+  trees.push([x, z, 1.1 + rnd() * .3]);
+laubbaeume(trees);
+flat(200, 46, 0, -352, grasMat, 0.035);
+flat(4, 30, 0, -342, 0xa9a8a3, 0.05);               // Steinweg zur Kapelle
 
 /* Gedenkorte im Norden */
-const chapel = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 9, 28, 1, true),
-  new THREE.MeshLambertMaterial({ color: 0x8b887f, side: THREE.DoubleSide }));
-chapel.position.set(0, 4.5, -360); scene.add(chapel);
-const thorns = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.3, 6, 28), M(0x2f2d2a));
-thorns.rotation.x = Math.PI / 2; thorns.position.set(0, 9.4, -360); scene.add(thorns);
+// Todesangst-Christi-Kapelle: runder, nach vorn offener Turm aus Flusssteinen
+const stoneMat = new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, fieldstone, 6, 3), side: THREE.DoubleSide });
+const chapel = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 16, 36, 1, true, Math.PI * .2, Math.PI * 1.6), stoneMat);
+chapel.position.set(0, 8, -360); scene.add(chapel);
+const back = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 14, 28, 1, true, Math.PI * .45, Math.PI * 1.1),
+  new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, brick, 8, 3), side: THREE.DoubleSide }));
+back.position.set(0, 7, -360); scene.add(back);
+const thorns = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.35, 6, 36), M(0x2f2d2a));
+thorns.rotation.x = Math.PI / 2; thorns.position.set(0, 16.3, -360); scene.add(thorns);
+// Glockenstuhl aus Stahl links vor der Kapelle
+const gx = -13, gz = -343;
+for (const [dx, dz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) box(.18, 5, .18, gx + dx, 0, gz + dz, 0x6e7478);
+box(3.6, .3, 3.6, gx, 5, gz, 0x6e7478);
+const bell = new THREE.Mesh(new THREE.CylinderGeometry(.35, .7, 1.1, 14), M(0x3a332b)); bell.position.set(gx, 4.1, gz); scene.add(bell);
 box(22, 2.4, 12, -38, 0, -360, 0x99968e);                                    // Versöhnungskirche
 const wedge = box(10, 0.6, 12, -30, 2.6, -360, 0x8c8981); wedge.rotation.z = 0.35;
 box(14, 5, 10, 38, 0, -360, 0x3a3a3a);                                       // Jüdische Gedenkstätte
@@ -295,31 +398,58 @@ box(60, 10, 14, 0, 0, -412, brickMat(10));                                   // 
 gable(61, 15, 4, 0, 10, -412, 0x4f3a30);
 box(6, 22, 6, 25, 0, -412, brickMat(2));
 
-/* Internationales Mahnmal */
-const memX = 70, memZ = 1;
-box(20, 0.4, 6, memX, 0, memZ, 0x77736b);
-for (const s of [-1, 1]) box(0.5, 5, 0.5, memX + s * 8, 0.4, memZ, 0x2c2a27);
-box(16.5, 0.5, 0.5, memX, 5.4, memZ, 0x2c2a27);
+/* Internationales Mahnmal: Weg aus Steinplatten zwischen Betonmauern, Bronzeskulptur oben auf der Mauer */
+const memX = 70, memZ = -7;
+const betonMat = new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, concrete, 8, 1) });
+const jahreTex = canvasTex(1024, 128, (g, w, h) => {
+  concrete(g, w, h);
+  g.fillStyle = '#2a2724'; g.font = `700 104px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('1933 – 1945', w / 2, h / 2);
+});
+jahreTex.wrapS = jahreTex.wrapT = THREE.ClampToEdgeWrapping;
+const platten = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#8e959b'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,45,50,.45)'; g.lineWidth = 2; for (let y = 0; y < h; y += 32) { g.strokeRect(0, y, w, 32); for (let x = (y / 32 % 2) * 24; x < w; x += 48) g.strokeRect(x, y, 48, 32); } }, 45, 9);
+flat(90, 18, memX, memZ - 9, new THREE.MeshLambertMaterial({ map: platten }), 0.05);   // Steinplatten
+box(80, 3.2, 1, memX, 0, memZ, betonMat);                                    // hohe Mauer
+const jahre = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.75), new THREE.MeshLambertMaterial({ map: jahreTex }));
+jahre.position.set(memX, 1.9, memZ - 0.51); jahre.rotation.y = Math.PI; scene.add(jahre);
+box(80, 0.9, 0.6, memX, 0, memZ - 18.3, betonMat);                            // niedrige Mauer gegenüber
+for (let x = memX - 36; x <= memX + 36; x += 6) {                             // schräge Betonpfosten
+  const p = box(.25, 2.6, .25, x, 3.2, memZ, 0x9c998f); p.rotation.x = .25;
+}
+// Bronzeskulptur auf der Mauer: verschlungene Körper wie Stacheldraht
 const bronze = M(0x3b332b);
-for (let k = 0; k < 14; k++) {
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3 + rnd() * 2, 5), bronze);
-  p.position.set(memX - 7 + k, 2.6 + rnd() * 0.6, memZ);
-  p.rotation.z = (rnd() - .5) * 1.6;
+for (let k = 0; k < 22; k++) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 2.5 + rnd() * 2, 5), bronze);
+  p.position.set(memX - 8 + k * .75, 4.6 + rnd() * 1.2, memZ);
+  p.rotation.set((rnd() - .5) * .6, 0, (rnd() - .5) * 2.2);
   scene.add(p);
-  const r = new THREE.Mesh(new THREE.TorusGeometry(.35 + rnd() * .3, .1, 5, 10), bronze);
-  r.position.set(memX - 7 + k, 1.5 + rnd() * 3, memZ);
+  const r = new THREE.Mesh(new THREE.TorusGeometry(.3 + rnd() * .3, .1, 5, 10), bronze);
+  r.position.set(memX - 8 + k * .75, 4 + rnd() * 2.6, memZ);
   r.rotation.set(rnd() * 3, rnd() * 3, 0);
   scene.add(r);
 }
 const neverTex = canvasTex(1024, 256, (g, w, h) => {
-  g.fillStyle = '#5d5952'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#e8e3d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  concrete(g, w, h);
+  g.fillStyle = '#2f2c28'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `bold 50px ${FONT}`;
   g.fillText('NIE WIEDER  ·  NEVER AGAIN', w / 2, h * .33);
   g.fillText('PLUS JAMAIS  ·  НИКОГДА БОЛЬШЕ', w / 2, h * .7);
 });
 neverTex.wrapS = neverTex.wrapT = THREE.ClampToEdgeWrapping;
-box(18, 3, 0.6, memX, 0, memZ + 6, new THREE.MeshLambertMaterial({ map: neverTex }));
+box(18, 3, 0.6, memX + 46, 0, memZ - 5.5, new THREE.MeshLambertMaterial({ map: neverTex })).rotation.y = Math.PI / 2;
+// Mauer mit der Inschrift in mehreren Sprachen am Appellplatz (Station 2)
+const inschriftTex = canvasTex(1024, 256, (g, w, h) => {
+  concrete(g, w, h);
+  g.fillStyle = '#efece5';
+  for (let r = 0; r < 8; r++) for (let x = 40; x < w - 40;) {
+    const lw = 8 + rnd() * 20; if (rnd() > .12) g.fillRect(x, 26 + r * 26, lw, 15); x += lw + 5;
+  }
+});
+inschriftTex.wrapS = inschriftTex.wrapT = THREE.ClampToEdgeWrapping;
+box(1, 3.6, 24, -71, 0, -32, betonMat);
+const ins = new THREE.Mesh(new THREE.PlaneGeometry(21, 2.6), new THREE.MeshLambertMaterial({ map: inschriftTex }));
+ins.position.set(-71.51, 1.9, -32); ins.rotation.y = -Math.PI / 2; scene.add(ins);
+for (const s of [-1, 1]) box(5, 3.8, 1.2, -73, 0, -32 + s * 12.6, betonMat);
 
 /* Alles bisher Gebaute ist das 3D-Modell: in eine Gruppe, damit es beim 360°-Foto ausgeblendet werden kann */
 const world = new THREE.Group();
@@ -335,10 +465,19 @@ world.traverse(o => {
   if (b.max.y - b.min.y > 1.4 && b.min.y < 1.0) colliders.push(b.expandByScalar(0.35));
 });
 // Himmel mit Verlauf
-const skyTex = canvasTex(4, 256, (g, w, h) => {
+// Sommerhimmel wie auf den Fotos: tiefes Blau oben, hell am Horizont, Schönwetterwolken
+const skyTex = canvasTex(2048, 512, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, '#7f9fc0'); gr.addColorStop(0.45, '#b9c8d6'); gr.addColorStop(0.5, '#c4cacf'); gr.addColorStop(1, '#c4cacf');
+  gr.addColorStop(0, '#2f6fc4'); gr.addColorStop(0.3, '#5d97dc'); gr.addColorStop(0.47, '#b4cfeb'); gr.addColorStop(0.5, '#c9d9e8'); gr.addColorStop(1, '#c9d9e8');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) {
+    const cx = rnd() * w, cy = h * (.12 + rnd() * .32), s = (cy / h) * 1.6 + .3, n = 4 + rnd() * 6 | 0;
+    for (let k = 0; k < n; k++) {
+      const x = cx + (k - n / 2) * 14 * s, y = cy + (rnd() - .5) * 6 * s, r = (8 + rnd() * 12) * s;
+      g.fillStyle = 'rgba(255,255,255,.82)'; g.beginPath(); g.ellipse(x, y, r * 1.6, r * .7, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(200,210,225,.35)'; g.beginPath(); g.ellipse(x, y + r * .35, r * 1.4, r * .3, 0, 0, 7); g.fill();
+    }
+  }
 });
 skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
