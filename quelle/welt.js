@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const START = { x: 12, z: 13, yaw: 0.15 };   // Startpunkt und Blickrichtung
 const TEMPO = 5;                             // Laufgeschwindigkeit in m/s
-const BAEUME = 620, PFLANZEN = 900, BUESCHE = 650;
+const BAEUME = 260, PFLANZEN = 600, BUESCHE = 280;   // 3D-Pflanzen; der Rest ist auf den Boden gemalt wie auf der Matte
 
 // ---------- Hilfen ----------
 let seed = 7;
@@ -127,11 +127,64 @@ trees.forEach(t => blockers.push({ x: t.x, z: t.z, r: .5 * t.s }));
 
 // ---------- Bodentextur im Stil der Spielmatte ----------
 const SHADOWS = [[20.5, -20, 13, 9], [-34, -14.5, 13, 10], [-62, -38, 10, 7], [73, 12, 11, 7], [60, 8, 6, 4], [94, 14, 9, 9], [49, -20.5, 8, 8], [63, -20.5, 8, 8], [63, -5.5, 6, 6], [77, -5.5, 8, 8], [26, 18.5, 8, 5]];
+// Gemalter Dschungel wie auf der Matte: Baumkronen von oben, Farnsterne, orange Erdadern, kantige Steine
+const CROWNS = [ // Grundfarbe, hell, ganz hell
+  ['#86b92c', '#aed23c', '#d4e86a'], ['#b3c62f', '#d0dc48', '#ecef88'], ['#4b9c38', '#6dba46', '#9dd263'],
+  ['#2c7a42', '#3f9651', '#62b166'], ['#257a66', '#379a7a', '#5db793'], ['#9fb830', '#c3d23d', '#e2e874'],
+];
+function paintJungle(c, disc) {
+  const canopy = (x, z, m) => shore(x, z) > 2 + m && soilAt(x, z) < .05 && flatDist(x, z) > m;
+  const walkLine = (x, z, n, w, f) => { // unregelmaessige Linie
+    c.strokeStyle = f; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, z); let a = rnd() * 6.3;
+    for (let i = 0; i < n; i++) { a += rr(-.9, .9); x += Math.cos(a) * 1.3; z += Math.sin(a) * 1.3; c.lineTo(x, z); } c.stroke();
+  };
+  for (let i = 0; i < 260; i++) { const x = rr(-122, 122), z = rr(-76, 76); if (canopy(x, z, 0)) walkLine(x, z, 4 + rnd() * 8, rr(.5, 1.3), '#ef7a2c'); }
+  for (let i = 0; i < 160; i++) { const x = rr(-122, 122), z = rr(-76, 76); if (canopy(x, z, 0)) walkLine(x, z, 3 + rnd() * 5, rr(.8, 1.6), 'rgba(12,58,48,.8)'); }
+  const crown = (x, z, r) => {
+    const [b, l, h] = CROWNS[Math.floor(rnd() * CROWNS.length)];
+    disc(x + r * .22, z + r * .28, r * 1.04, 'rgba(10,48,40,.5)');
+    const n = 6 + Math.floor(rnd() * 3), o = rnd() * 6;
+    for (let k = 0; k < n; k++) { const a = o + k / n * 6.283; disc(x + Math.cos(a) * r * .58, z + Math.sin(a) * r * .58, r * .44, b); }
+    disc(x, z, r * .66, b); disc(x - r * .14, z - r * .16, r * .52, l);
+    c.strokeStyle = b; c.lineWidth = r * .07; c.beginPath(); c.arc(x - r * .14, z - r * .16, r * .36, 0, 7); c.stroke();
+    disc(x - r * .26, z - r * .3, r * .22, h);
+  };
+  const fern = (x, z, r) => {
+    const n = 7 + Math.floor(rnd() * 4), o = rnd() * 6;
+    disc(x + r * .15, z + r * .2, r * .8, 'rgba(10,48,40,.4)');
+    for (const [f, s] of [[rnd() < .5 ? '#3f9a4a' : '#2f8a5a', 1], ['#86c94f', .55]]) {
+      c.fillStyle = f;
+      for (let k = 0; k < n; k++) {
+        const a = o + k / n * 6.283, ca = Math.cos(a), sa = Math.sin(a), L = r * (.8 + .2 * ((k * 7) % 3) / 2), W = r * .2 * s;
+        c.beginPath(); c.moveTo(x, z); c.quadraticCurveTo(x + ca * L * .5 - sa * W, z + sa * L * .5 + ca * W, x + ca * L * s, z + sa * L * s);
+        c.quadraticCurveTo(x + ca * L * .5 + sa * W, z + sa * L * .5 - ca * W, x, z); c.fill();
+      }
+    }
+  };
+  const place = (n, r0, r1, draw) => { for (let i = 0, k = 0; i < n && k < n * 6; k++) { const x = rr(-125, 125), z = rr(-78, 78), r = rr(r0, r1); if (canopy(x, z, r * .3)) { draw(x, z, r); i++; } } };
+  place(700, 2, 3.4, crown); place(2600, 1.1, 2, crown); place(700, 1, 1.8, fern); place(2400, .55, 1.05, crown); place(500, .6, 1.1, fern);
+  // Steine auf der orangen Erde
+  for (let i = 0; i < 900; i++) {
+    const x = rr(-125, 125), z = rr(-78, 78); if (soilAt(x, z) < .2 || shore(x, z) < 2) continue;
+    const r = rnd() < .2 ? rr(.5, 1) : rr(.12, .4), n = 5 + Math.floor(rnd() * 3), pts = [];
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rr(-.3, .3), d = r * rr(.7, 1.1); pts.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); }
+    const poly = (s, dx, dz, f) => { c.fillStyle = f; c.beginPath(); pts.forEach(([px, pz], k) => { const X = x + (px - x) * s + dx, Z = z + (pz - z) * s + dz; k ? c.lineTo(X, Z) : c.moveTo(X, Z); }); c.closePath(); c.fill(); };
+    poly(1.12, r * .1, r * .1, '#4a4645'); poly(1, 0, 0, rnd() < .5 ? '#8d8986' : '#9b938c'); poly(.6, -r * .2, -r * .2, '#c2bdb6');
+  }
+  for (let i = 0; i < 1400; i++) { const x = rr(-125, 125), z = rr(-78, 78); if (soilAt(x, z) > .15 && shore(x, z) > 2) disc(x, z, rr(.05, .16), rnd() < .5 ? '#c4582a' : '#f39a52'); }
+  // Wellenstriche im Wasser
+  c.lineCap = 'round';
+  for (let i = 0; i < 1800; i++) {
+    const x = rr(-150, 150), z = rr(-100, 100); if (shore(x, z) > -.8) continue;
+    c.strokeStyle = rnd() < .6 ? 'rgba(255,255,255,.75)' : 'rgba(60,120,175,.55)'; c.lineWidth = rr(.08, .2);
+    const l = rr(.6, 2.2); c.beginPath(); c.moveTo(x - l, z); c.quadraticCurveTo(x, z - l * .3, x + l, z); c.stroke();
+  }
+}
 function groundTexture() {
   const W = 1200, H = 800, small = document.createElement('canvas'); small.width = W; small.height = H;
   const sc = small.getContext('2d'), img = sc.createImageData(W, H);
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const G = ['#1f6b4a', '#3b8f3d', '#6fae35', '#9cc53c'].map(hex), SOILC = hex('#ee7a33'), SAND = hex('#f3bd8b'), BED = hex('#5f9fc4');
+  const G = ['#174f40', '#1f6146', '#2a7247', '#3a8444'].map(hex), SOILC = hex('#ee7a33'), SAND = hex('#f3bd8b'), BED = hex('#5f9fc4');
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = (i / W - .5) * MAP.w, z = (j / H - .5) * MAP.d;
     const s = shore(x, z), n = noise(x * .45, z * .45) * .6 + noise(x * 1.3 + 5, z * 1.3) * .4;
@@ -150,7 +203,7 @@ function groundTexture() {
   const R = (x, z, w, d, f) => { c.fillStyle = f; c.fillRect(x, z, w, d); };
   const line = (pts, w, f) => { c.strokeStyle = f; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
   const disc = (x, z, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, z, r, 0, 7); c.fill(); };
-  for (let i = 0; i < 2600; i++) { const x = rr(-125, 125), z = rr(-78, 78); if (soilAt(x, z) > .15 && shore(x, z) > 2) disc(x, z, rr(.06, .25), rnd() < .5 ? '#b9502a' : '#8d7a70'); }
+  paintJungle(c, disc);
   PATHS.forEach(p => { line(p, 3.4, '#e3a56f'); line(p, 2.8, '#f6d2a2'); });
   // Schwarz-weisse Markierung wie auf der Matte
   const chev = [[-58, -14], [-66, -22], [-80, -22]]; line(chev, 4, '#f7f5ee'); line(chev, 1.7, '#33322f');

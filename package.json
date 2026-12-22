@@ -1,0 +1,1 @@
+{ "name": "vr-welt", "private": true, "type": "module", "scripts": { "bauen": "node bauen.mjs" }, "dependencies": { "three": "0.187.0" }, "devDependencies": { "esbuild": "0.28.2" } }
