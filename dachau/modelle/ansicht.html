@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-Modell – KZ-Gedenkstätte Dachau</title>
+<style>
+:root{color-scheme:dark;--ink:#ece8e1;--mute:#b4b0a8;--acc:#9cc3e4;--card:rgba(21,23,26,.88);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc0ea;font:15px/1.45 'Segoe UI',system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas.walk{cursor:pointer}
+a{color:var(--acc)}
+#bar{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+.title{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 14px;margin-right:auto;min-width:0}
+.title b{display:block;font-size:17px}
+.title a{font-size:13px;text-decoration:none}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:7px;min-height:40px;min-width:40px;padding:0 12px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.1)}
+button[aria-pressed=true]{background:var(--ink);color:#15171a;font-weight:600}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#zoom{position:fixed;right:12px;bottom:12px;flex-direction:column}
+#zoom button{font-size:22px;font-weight:700;padding:0}
+#info{position:fixed;left:12px;bottom:12px;width:min(430px,calc(100% - 84px));max-height:calc(100% - 100px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+#info p{margin:0 0 8px}
+#help{color:var(--mute);font-size:13px}
+#help .k{color:var(--acc);font-weight:600}
+#info details summary{cursor:pointer;color:var(--acc);font-weight:600;margin:4px 0}
+#fotos{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+figure{margin:0}
+figure img{display:block;width:100%;border-radius:8px;background:#0d0e10}
+figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+#nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#15171a;font-size:17px;z-index:9;text-align:center;padding:20px}
+#info.zu{display:none}
+@media(max-width:640px){#info{font-size:13px;max-height:40dvh}.title b{font-size:15px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load">3D-Modell wird geladen …</div>
+<div id="bar">
+  <div class="title"><b id="titel">KZ-Gedenkstätte Dachau</b><a href="index.html">← alle Modelle</a></div>
+  <div class="seg" role="group" aria-label="Ansicht">
+    <button id="mWalk" aria-pressed="true">🚶 Rundgang</button>
+    <button id="mOrbit" aria-pressed="false">🔄 Umkreisen</button>
+  </div>
+  <div class="seg"><button id="reset" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">↺</button><button id="toggle" title="Info ein/aus" aria-label="Info ein- oder ausblenden">ℹ</button></div>
+</div>
+<div class="seg" id="zoom"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button></div>
+<aside id="info"><div id="body">
+  <p id="text"></p>
+  <p id="help"></p>
+  <details open><summary>📷 Echte Fotos zum Vergleich</summary><div id="fotos"></div></details>
+  <div id="nav"><a id="prev" href="#"></a><a id="next" href="#"></a></div>
+</div></aside>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const id = new URLSearchParams(location.search).get('m') || 'jourhaus';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const cvs = renderer.domElement;
+
+const scene = new THREE.Scene();
+const skyCv = document.createElement('canvas'); skyCv.width = 4; skyCv.height = 256;
+const sg = skyCv.getContext('2d'), grd = sg.createLinearGradient(0, 0, 0, 256);
+grd.addColorStop(0, '#3a78cc'); grd.addColorStop(.5, '#a9c9ef'); grd.addColorStop(1, '#dfe8f0');
+sg.fillStyle = grd; sg.fillRect(0, 0, 4, 256);
+scene.background = new THREE.CanvasTexture(skyCv); scene.background.colorSpace = THREE.SRGBColorSpace;
+scene.fog = new THREE.Fog(0xcfdcea, 90, 320);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x6b6550, 1.7));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.5);
+sun.position.set(-30, 45, 35); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 160 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
+camera.rotation.order = 'YXZ';
+const EYE = 1.7;
+// Blender-Koordinaten (x, y, z hoch) -> three.js (x, z hoch, -y)
+const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+
+// ---------- Modell und Daten laden ----------
+const ground = [], solid = [];
+let info = null;
+const liste = await fetch('modelle.json').then(r => r.json()).catch(() => null);
+if (!liste) $('load').innerHTML = 'Die Seite braucht einen Webserver.<br>Öffne sie über GitHub Pages oder starte im Ordner <code>python -m http.server</code>.';
+info = liste?.find(m => m.id === id) || liste?.[0];
+if (info) {
+  document.title = info.titel + ' – 3D-Modell, KZ-Gedenkstätte Dachau';
+  $('titel').textContent = info.titel;
+  $('text').textContent = info.text;
+  $('fotos').innerHTML = info.fotos.map(f => `<figure><img src="${esc(f.datei)}" alt="Foto: ${esc(info.titel)}" loading="lazy"><figcaption>Foto: <a href="${esc(f.quelle)}" target="_blank" rel="noopener">${esc(f.autor)}</a>, ${f.lizenzUrl ? `<a href="${esc(f.lizenzUrl)}" target="_blank" rel="noopener">${esc(f.lizenz)}</a>` : esc(f.lizenz)}, Wikimedia Commons</figcaption></figure>`).join('');
+  const i = liste.indexOf(info), p = liste[(i + liste.length - 1) % liste.length], n = liste[(i + 1) % liste.length];
+  $('prev').href = '?m=' + p.id; $('prev').textContent = '← ' + p.titel;
+  $('next').href = '?m=' + n.id; $('next').textContent = n.titel + ' →';
+  new GLTFLoader().load(info.id + '.glb', gltf => {
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      if (/^Boden/.test(o.name)) { ground.push(o); if (/Wiese|Kies/.test(o.name)) o.castShadow = false; }
+      else solid.push(o);
+    });
+    scene.add(gltf.scene);
+    $('load').remove();
+    setMode('walk');
+  }, undefined, e => { $('load').textContent = 'Modell konnte nicht geladen werden.'; });
+}
+
+// ---------- Rundgang ----------
+const look = { yaw: 0, pitch: 0 };
+let fov = 65, target = null, groundY = 0;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const DOWN = new THREE.Vector3(0, -1, 0);
+function bodenHoehe(x, z, von) {
+  ray.set(new THREE.Vector3(x, von + 1.0, z), DOWN); ray.far = 3;
+  const h = ray.intersectObjects(ground, false)[0];
+  ray.far = Infinity;
+  return h ? h.point.y : null;
+}
+function placeWalk() {
+  const p = B(...info.start), z = B(...info.ziel);
+  groundY = bodenHoehe(p.x, p.z, 0) ?? 0;
+  camera.position.set(p.x, groundY + EYE, p.z);
+  look.yaw = Math.atan2(-(z.x - p.x), -(z.z - p.z));
+  look.pitch = Math.atan2(z.y - camera.position.y, Math.hypot(z.x - p.x, z.z - p.z)) * .6;
+  fov = 65; applyLook();
+}
+function applyLook() {
+  look.pitch = Math.max(-1.35, Math.min(1.35, look.pitch));
+  camera.rotation.set(look.pitch, look.yaw, 0);
+  camera.fov = fov; camera.updateProjectionMatrix();
+}
+// Einen Schritt versuchen: Hindernisse vorne prüfen, Boden darunter suchen (Rampen und Treppen gehen)
+const dir = new THREE.Vector3();
+function schritt(dx, dz) {
+  const l = Math.hypot(dx, dz); if (l < 1e-5) return true;
+  dir.set(dx / l, 0, dz / l);
+  for (const h of [0.55, 1.3]) {
+    ray.set(new THREE.Vector3(camera.position.x, groundY + h, camera.position.z), dir); ray.far = l + .35;
+    const hit = ray.intersectObjects(solid, false)[0];
+    ray.far = Infinity;
+    if (hit) return false;
+  }
+  const nx = camera.position.x + dx, nz = camera.position.z + dz;
+  const gy = bodenHoehe(nx, nz, groundY);
+  if (gy === null || gy - groundY > .45 || groundY - gy > .9) return false;
+  camera.position.x = nx; camera.position.z = nz; groundY = gy;
+  return true;
+}
+const ring = new THREE.Mesh(new THREE.RingGeometry(.35, .5, 40).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
+ring.visible = false; scene.add(ring);
+function groundHit(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const all = ray.intersectObjects([...ground, ...solid], false)[0];
+  return all && ground.includes(all.object) && all.distance < 60 ? all.point : null;
+}
+
+// ---------- Umkreisen ----------
+const orbit = new OrbitControls(camera, cvs);
+orbit.enableDamping = true;
+orbit.minDistance = 3; orbit.maxDistance = 150;
+orbit.maxPolarAngle = Math.PI / 2 - .02;
+orbit.enabled = false;
+function placeOrbit() {
+  camera.fov = 50; camera.updateProjectionMatrix();
+  camera.position.copy(B(...info.orbit)); orbit.target.copy(B(...info.ziel)); orbit.update();
+}
+
+// ---------- Modus ----------
+let mode = 'walk';
+const HELP = {
+  walk: '<span class="k">Ziehen:</span> umsehen · <span class="k">Auf den Boden klicken/tippen:</span> dorthin gehen · <span class="k">Mausrad, zwei Finger, + −:</span> zoomen · <span class="k">W A S D / Pfeile:</span> gehen',
+  orbit: '<span class="k">Ziehen:</span> drehen · <span class="k">Rechte Maustaste / zwei Finger schieben:</span> verschieben · <span class="k">Mausrad, zwei Finger, + −:</span> zoomen',
+};
+function setMode(m) {
+  mode = m;
+  $('mWalk').setAttribute('aria-pressed', m === 'walk');
+  $('mOrbit').setAttribute('aria-pressed', m === 'orbit');
+  $('help').innerHTML = HELP[m];
+  orbit.enabled = m === 'orbit';
+  cvs.classList.toggle('walk', m === 'walk');
+  target = null; ring.visible = false;
+  if (m === 'walk') placeWalk(); else placeOrbit();
+}
+$('mWalk').onclick = () => setMode('walk');
+$('mOrbit').onclick = () => setMode('orbit');
+$('reset').onclick = () => setMode(mode);
+$('toggle').onclick = () => $('info').classList.toggle('zu');
+function zoom(f) {
+  if (mode === 'walk') { fov = Math.max(15, Math.min(90, fov * f)); applyLook(); }
+  else {
+    const d = camera.position.clone().sub(orbit.target).multiplyScalar(f);
+    if (d.length() > orbit.minDistance && d.length() < orbit.maxDistance) camera.position.copy(orbit.target).add(d);
+  }
+}
+$('zin').onclick = () => zoom(.8);
+$('zout').onclick = () => zoom(1.25);
+
+// ---------- Maus und Touch im Rundgang ----------
+const ptrs = new Map();
+let drag = null, pinch = 0;
+cvs.addEventListener('pointerdown', e => {
+  if (mode !== 'walk') return;
+  ptrs.set(e.pointerId, e); cvs.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+});
+cvs.addEventListener('pointermove', e => {
+  if (mode !== 'walk') return;
+  if (!ptrs.has(e.pointerId)) {
+    if (e.pointerType === 'mouse') { const p = groundHit(e); ring.visible = !!p; if (p) ring.position.set(p.x, p.y + .04, p.z); }
+    return;
+  }
+  ptrs.set(e.pointerId, e);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) zoom(pinch / d); pinch = d; drag = null; return;
+  }
+  if (!drag) return;
+  const k = fov / 65 * .0042;
+  look.yaw += (e.clientX - drag.x) * k;
+  look.pitch += (e.clientY - drag.y) * k;
+  drag.x = e.clientX; drag.y = e.clientY; applyLook();
+});
+function up(e) {
+  if (mode !== 'walk') return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = 0;
+  if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
+    const p = groundHit(e);
+    if (p) { target = p.clone(); target.t = 0; }
+  }
+  drag = null;
+}
+cvs.addEventListener('pointerup', up);
+cvs.addEventListener('pointercancel', up);
+cvs.addEventListener('wheel', e => { if (mode !== 'walk') return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
+const keys = new Set();
+addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+// ---------- Schleife ----------
+const clock = new THREE.Clock();
+const fwd = new THREE.Vector3(), side = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05);
+  if (mode === 'orbit') orbit.update();
+  else if (info && ground.length) {
+    let f = 0, r = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+    if (keys.has('KeyD')) r += 1;
+    if (keys.has('KeyA')) r -= 1;
+    if (keys.has('ArrowLeft')) { look.yaw += 1.5 * dt; applyLook(); }
+    if (keys.has('ArrowRight')) { look.yaw -= 1.5 * dt; applyLook(); }
+    if (f || r) {
+      target = null;
+      camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      side.crossVectors(fwd, camera.up);
+      const v = 3.5 * dt;
+      const dx = (fwd.x * f + side.x * r) * v, dz = (fwd.z * f + side.z * r) * v;
+      if (!schritt(dx, dz)) { schritt(dx, 0) || schritt(0, dz); }
+    } else if (target) {
+      const gx = target.x - camera.position.x, gz = target.z - camera.position.z, l = Math.hypot(gx, gz);
+      const v = Math.min(l, Math.max(1.5, l * 2.2) * dt);
+      if (l < .05 || !schritt(gx / l * v, gz / l * v)) target = null;
+    }
+    camera.position.y += (groundY + EYE - camera.position.y) * Math.min(1, dt * 10);
+  }
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

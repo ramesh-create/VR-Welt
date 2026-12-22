@@ -35,6 +35,10 @@ Im Ordner `python -m http.server` ausführen und dann http://localhost:8000/pc-v
 
 Direktlink zu einer Station: `…/pc-version.html#station-5` (am PC) bzw. `…/index.html#station-5` (VR)
 
+## Einzelne 3D-Modelle
+Im Ordner `modelle/` gibt es zehn Orte der Gedenkstätte als eigene 3D-Modelle zum Herumgehen und Umkreisen: `modelle/index.html`.
+Die Bildnachweise dazu stehen in `modelle/QUELLEN.md`.
+
 ## Echte Fotos (Wikimedia Commons)
 - **360°-Fotos** an 6 Stationen: Jourhaus, Appellplatz, Wirtschaftsgebäude, Lagerstraße, Gedenkorte und Mahnmal.
   Sie stammen von Tim Rademacher und stehen unter CC BY-SA 4.0. Mit „⇄ 3D-Modell“ kann man zum Modell umschalten.

@@ -1,0 +1,380 @@
+[
+ {
+  "id": "jourhaus",
+  "titel": "Jourhaus – das Lagertor",
+  "start": [
+   -6,
+   -30
+  ],
+  "ziel": [
+   0,
+   0,
+   5
+  ],
+  "orbit": [
+   -24,
+   -40,
+   10
+  ],
+  "text": "Das Jourhaus war das Eingangsgebäude des Häftlingslagers. Durch das Tor mit der zynischen Inschrift „Arbeit macht frei“ mussten die Häftlinge ins Lager gehen. Heute betreten Besucherinnen und Besucher die Gedenkstätte auf demselben Weg. Im Modell kannst du durch die Durchfahrt gehen.",
+  "fotos": [
+   {
+    "datei": "fotos/jourhaus-1.jpg",
+    "titel": "Dachau Concentration Camp (5987293336).jpg",
+    "autor": "Erik Drost",
+    "lizenz": "CC BY 2.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/2.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Dachau_Concentration_Camp_(5987293336).jpg"
+   },
+   {
+    "datei": "fotos/jourhaus-2.jpg",
+    "titel": "2507 - KZ Dachau - Jourhaus.JPG",
+    "autor": "Andrew Bossi",
+    "lizenz": "CC BY-SA 2.5",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "quelle": "https://commons.wikimedia.org/wiki/File:2507_-_KZ_Dachau_-_Jourhaus.JPG"
+   }
+  ]
+ },
+ {
+  "id": "wachturm",
+  "titel": "Wachturm, Zaun und Graben",
+  "start": [
+   -8,
+   -20
+  ],
+  "ziel": [
+   0,
+   0,
+   5
+  ],
+  "orbit": [
+   -18,
+   -26,
+   9
+  ],
+  "text": "Sieben Wachtürme umgaben das Häftlingslager. Von hier aus bewachte die SS mit Maschinengewehren den elektrisch geladenen Stacheldrahtzaun, den Graben und die Grasfläche davor, die „neutrale Zone“. Wer sie betrat, wurde ohne Warnung beschossen.",
+  "fotos": [
+   {
+    "datei": "fotos/wachturm-1.jpg",
+    "titel": "16JUN2005 Munich 044.jpg",
+    "autor": "Odcdtd45 at English Wikipedia",
+    "lizenz": "Public domain",
+    "lizenzUrl": "",
+    "quelle": "https://commons.wikimedia.org/wiki/File:16JUN2005_Munich_044.jpg"
+   },
+   {
+    "datei": "fotos/wachturm-2.jpg",
+    "titel": "Fale - Monaco - 158.jpg",
+    "autor": "Fabio Alessandro Locati",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Fale_-_Monaco_-_158.jpg"
+   }
+  ]
+ },
+ {
+  "id": "krematorium",
+  "titel": "Krematorium – „Baracke X“",
+  "start": [
+   -18,
+   -24
+  ],
+  "ziel": [
+   2,
+   0,
+   3
+  ],
+  "orbit": [
+   -30,
+   -34,
+   12
+  ],
+  "text": "Die „Baracke X“ wurde 1942/43 außerhalb des Häftlingslagers gebaut, mit vier Verbrennungsöfen und einer Gaskammer. Nach heutigem Wissen wurde die Gaskammer nicht zum systematischen Massenmord benutzt. Hier wurden die Leichen tausender Häftlinge verbrannt. Bitte verhalte dich an diesem Ort ruhig und respektvoll.",
+  "fotos": [
+   {
+    "datei": "fotos/krematorium-1.jpg",
+    "titel": "Dachau Crematorium.JPG",
+    "autor": "AndrewHorne (talk)",
+    "lizenz": "Public domain",
+    "lizenzUrl": "",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Dachau_Crematorium.JPG"
+   },
+   {
+    "datei": "fotos/krematorium-2.jpg",
+    "titel": "Dachau edificio crematorio e camere a gas.jpg",
+    "autor": "The original uploader was Cotton at Italian Wikipedia.",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenzUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Dachau_edificio_crematorio_e_camere_a_gas.jpg"
+   }
+  ]
+ },
+ {
+  "id": "baracke",
+  "titel": "Häftlingsbaracke (Nachbau)",
+  "start": [
+   -24,
+   -30
+  ],
+  "ziel": [
+   -14,
+   0,
+   1.5
+  ],
+  "orbit": [
+   -18,
+   -46,
+   16
+  ],
+  "text": "Im Häftlingslager standen 34 Baracken. Heute gibt es zwei Nachbauten, von den übrigen sind nur die Fundamente zu sehen. Die Baracken waren für je 200 Häftlinge gebaut und am Ende mit bis zu 2.000 Menschen völlig überfüllt. Geh durch die Tür hinein: links stehen die dreistöckigen Holzpritschen.",
+  "fotos": [
+   {
+    "datei": "fotos/baracke-1.jpg",
+    "titel": "2485 - KZ Dachau - Prisoner's Bunks.JPG",
+    "autor": "Andrew Bossi",
+    "lizenz": "CC BY-SA 2.5",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "quelle": "https://commons.wikimedia.org/wiki/File:2485_-_KZ_Dachau_-_Prisoner%27s_Bunks.JPG"
+   },
+   {
+    "datei": "fotos/baracke-2.jpg",
+    "titel": "Fale - Monaco - 137.jpg",
+    "autor": "Fabio Alessandro Locati",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Fale_-_Monaco_-_137.jpg"
+   },
+   {
+    "datei": "fotos/baracke-3.jpg",
+    "titel": "Barracas de prisioneros, campo de concentración de Dachau, Alemania, 2016-03-05, DD 05-07 HDR.jpg",
+    "autor": "Diego Delso",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Barracas_de_prisioneros,_campo_de_concentraci%C3%B3n_de_Dachau,_Alemania,_2016-03-05,_DD_05-07_HDR.jpg"
+   }
+  ]
+ },
+ {
+  "id": "mahnmal",
+  "titel": "Internationales Mahnmal",
+  "start": [
+   0,
+   -38
+  ],
+  "ziel": [
+   0,
+   0,
+   3
+  ],
+  "orbit": [
+   -22,
+   -40,
+   12
+  ],
+  "text": "Das Internationale Mahnmal des Künstlers Nandor Glid wurde 1968 eingeweiht. Die Bronzeskulptur zeigt ausgemergelte Körper, die wie Stacheldraht ineinander verschlungen sind. Eine Rampe führt hinunter zur Mauer mit den Jahreszahlen 1933–1945. Dahinter steht das ehemalige Wirtschaftsgebäude, heute das Museum.",
+  "fotos": [
+   {
+    "datei": "fotos/mahnmal-1.jpg",
+    "titel": "160929 Dachau KZ 12.jpg",
+    "autor": "Eivind Saiwalo",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:160929_Dachau_KZ_12.jpg"
+   },
+   {
+    "datei": "fotos/mahnmal-2.jpg",
+    "titel": "160929 Dachau KZ 8.jpg",
+    "autor": "Eivind Saiwalo",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:160929_Dachau_KZ_8.jpg"
+   }
+  ]
+ },
+ {
+  "id": "juedisch",
+  "titel": "Jüdische Gedenkstätte",
+  "start": [
+   0,
+   -32
+  ],
+  "ziel": [
+   0,
+   -7,
+   2
+  ],
+  "orbit": [
+   -18,
+   -32,
+   10
+  ],
+  "text": "Die Jüdische Gedenkstätte wurde 1967 eingeweiht, der Architekt war Hermann Zvi Guttmann. Eine Rampe führt hinab zum dunklen Innenraum, Licht fällt dort nur von oben herein. Auf dem Dach steht eine Menora, der siebenarmige Leuchter.",
+  "fotos": [
+   {
+    "datei": "fotos/juedisch-1.jpg",
+    "titel": "06.06.2010. Dachau - KZ Gedenkstätte - panoramio (23).jpg",
+    "autor": "Sandor Bordas",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:06.06.2010._Dachau_-_KZ_Gedenkst%C3%A4tte_-_panoramio_(23).jpg"
+   },
+   {
+    "datei": "fotos/juedisch-2.jpg",
+    "titel": "2494 - KZ Dachau - Jewish Monument.JPG",
+    "autor": "Andrew Bossi",
+    "lizenz": "CC BY-SA 2.5",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "quelle": "https://commons.wikimedia.org/wiki/File:2494_-_KZ_Dachau_-_Jewish_Monument.JPG"
+   }
+  ]
+ },
+ {
+  "id": "kapelle",
+  "titel": "Todesangst-Christi-Kapelle",
+  "start": [
+   0,
+   -26
+  ],
+  "ziel": [
+   0,
+   0,
+   6
+  ],
+  "orbit": [
+   -6,
+   -40,
+   12
+  ],
+  "text": "Die katholische Todesangst-Christi-Kapelle von 1960 ist ein runder, nach vorn offener Turm aus Flusskieseln, entworfen von Josef Wiedemann. Über dem Eingang hängt eine Dornenkrone aus Eisen. In Dachau waren über 2.700 Geistliche inhaftiert, mehr als in jedem anderen Lager.",
+  "fotos": [
+   {
+    "datei": "fotos/kapelle-1.jpg",
+    "titel": "06.06.2010. Dachau - KZ Gedenkstätte - panoramio (26).jpg",
+    "autor": "Sandor Bordas",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:06.06.2010._Dachau_-_KZ_Gedenkst%C3%A4tte_-_panoramio_(26).jpg"
+   },
+   {
+    "datei": "fotos/kapelle-2.jpg",
+    "titel": "16JUN2005 Munich 053.jpg",
+    "autor": "Odcdtd45 at English Wikipedia",
+    "lizenz": "Public domain",
+    "lizenzUrl": "",
+    "quelle": "https://commons.wikimedia.org/wiki/File:16JUN2005_Munich_053.jpg"
+   }
+  ]
+ },
+ {
+  "id": "versoehnung",
+  "titel": "Evangelische Versöhnungskirche",
+  "start": [
+   0,
+   -32
+  ],
+  "ziel": [
+   0,
+   0,
+   0
+  ],
+  "orbit": [
+   -26,
+   -34,
+   12
+  ],
+  "text": "Die evangelische Versöhnungskirche wurde 1967 eingeweiht, der Architekt war Helmut Striffler. Der Bau liegt zum großen Teil unter dem Bodenniveau: Eine Treppe führt hinab in einen Hof aus Sichtbeton. Im Modell kannst du die Treppe hinuntergehen.",
+  "fotos": [
+   {
+    "datei": "fotos/versoehnung-1.jpg",
+    "titel": "Iglesia luterana, campo de concentración de Dachau, Alemania, 2016-03-05, DD 23.jpg",
+    "autor": "Diego Delso",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Iglesia_luterana,_campo_de_concentraci%C3%B3n_de_Dachau,_Alemania,_2016-03-05,_DD_23.jpg"
+   },
+   {
+    "datei": "fotos/versoehnung-2.jpg",
+    "titel": "Wzwz dah memorial 06 b.jpg",
+    "autor": "Wzwz",
+    "lizenz": "CC0",
+    "lizenzUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Wzwz_dah_memorial_06_b.jpg"
+   }
+  ]
+ },
+ {
+  "id": "karmel",
+  "titel": "Karmel Heilig Blut",
+  "start": [
+   -3,
+   -42
+  ],
+  "ziel": [
+   0,
+   -24,
+   4
+  ],
+  "orbit": [
+   -26,
+   -52,
+   16
+  ],
+  "text": "Hinter der Lagermauer liegt das Karmelitinnenkloster Heilig Blut, gegründet 1964. Man betritt es durch einen ehemaligen Wachturm. Die Ordensfrauen beten hier für die Opfer und für die Versöhnung. Geh durch das Tor im Turm in den Klosterhof.",
+  "fotos": [
+   {
+    "datei": "fotos/karmel-1.jpg",
+    "titel": "Karmel Heilig Blut exterior.jpg",
+    "autor": "Cepice",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Karmel_Heilig_Blut_exterior.jpg"
+   },
+   {
+    "datei": "fotos/karmel-2.jpg",
+    "titel": "Wzwz dah memorial 04 b.jpg",
+    "autor": "Wzwz",
+    "lizenz": "CC0",
+    "lizenzUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Wzwz_dah_memorial_04_b.jpg"
+   }
+  ]
+ },
+ {
+  "id": "orthodox",
+  "titel": "Russisch-orthodoxe Kapelle",
+  "start": [
+   0,
+   -24
+  ],
+  "ziel": [
+   0,
+   0,
+   4
+  ],
+  "orbit": [
+   0,
+   -20,
+   19
+  ],
+  "text": "Die russisch-orthodoxe Kapelle wurde 1994 von Angehörigen der russischen Streitkräfte aus Holzbalken gebaut, nach Plänen des Architekten Valentin Utkin, und am 29. April 1995 geweiht. Sie erinnert an die sowjetischen Häftlinge, die im KZ Dachau ums Leben kamen.",
+  "fotos": [
+   {
+    "datei": "fotos/orthodox-1.jpg",
+    "titel": "Capilla ortodoxa, campo de concentración de Dachau, Alemania, 2016-03-05, DD 27.JPG",
+    "autor": "Diego Delso",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Capilla_ortodoxa,_campo_de_concentraci%C3%B3n_de_Dachau,_Alemania,_2016-03-05,_DD_27.JPG"
+   },
+   {
+    "datei": "fotos/orthodox-2.jpg",
+    "titel": "Wzwz dah memorial 03 d.jpg",
+    "autor": "Wzwz",
+    "lizenz": "CC0",
+    "lizenzUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Wzwz_dah_memorial_03_d.jpg"
+   }
+  ]
+ }
+]

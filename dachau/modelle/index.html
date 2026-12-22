@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-Modelle – KZ-Gedenkstätte Dachau</title>
+<style>
+:root{color-scheme:dark;--ink:#ece8e1;--mute:#b4b0a8;--acc:#9cc3e4;--card:#1d2024;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:#15171a;color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}
+.lead{color:var(--mute);max-width:70ch;margin:0 0 22px}
+a{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-2px);border-color:var(--acc);outline:none}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#0d0e10}
+.pics img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.pics span{position:relative}
+.pics small{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);padding:1px 7px;border-radius:5px;font-size:12px}
+.card div.t{padding:12px 14px 14px}
+.card b{display:block;font-size:17px;margin-bottom:4px}
+.card p{margin:0;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+footer{margin-top:30px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../pc-version.html">← zum Rundgang durch die Gedenkstätte</a></p>
+  <h1>3D-Modelle der KZ-Gedenkstätte Dachau</h1>
+  <p class="lead">Zehn Orte der Gedenkstätte, nachgebaut nach freien Fotos von Wikimedia Commons. Wähle einen Ort: Du kannst darin herumgehen wie in Google Street View, dich umsehen, zoomen oder das Modell von außen umkreisen. Die echten Fotos stehen zum Vergleich daneben.</p>
+  <div class="grid" id="grid"></div>
+  <footer>
+    <p>Die Modelle sind vereinfacht und nicht maßstabsgetreu. Mehr über die Orte erfährst du bei der <a href="https://www.kz-gedenkstaette-dachau.de/" target="_blank" rel="noopener">KZ-Gedenkstätte Dachau</a>.</p>
+    <p>Fotos: Wikimedia Commons, Urheber und Lizenzen stehen bei jedem Modell und in <a href="https://github.com/ramesh-create/VR-Welt/blob/main/dachau/modelle/QUELLEN.md" target="_blank" rel="noopener">QUELLEN.md</a>.</p>
+  </footer>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+fetch('modelle.json').then(r => r.json()).then(liste => {
+  document.getElementById('grid').innerHTML = liste.map(m => `
+    <a class="card" href="ansicht.html?m=${encodeURIComponent(m.id)}">
+      <div class="pics">
+        <span><img src="${esc(m.fotos[0].datei)}" alt="" loading="lazy"><small>Foto</small></span>
+        <span><img src="${esc(m.id)}.jpg" alt="" loading="lazy"><small>3D-Modell</small></span>
+      </div>
+      <div class="t"><b>${esc(m.titel)}</b><p>${esc(m.text)}</p></div>
+    </a>`).join('');
+}).catch(() => {
+  document.getElementById('grid').textContent = 'Die Liste braucht einen Webserver. Öffne die Seite über GitHub Pages oder starte im Ordner VR-Welt: python -m http.server';
+});
+</script>
+</body>
+</html>
