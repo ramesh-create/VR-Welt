@@ -19,11 +19,13 @@ Die VR-Brille braucht eine **https-Adresse**. Am einfachsten geht es so:
 
 In der Brille: Infotafel links (Text, Vorlesen, Zurück/Weiter, Knöpfe 1–9 für jede Station, Sprache, Umschalter 360°-Foto/3D-Modell), Bildtafel rechts (Fotos, anklicken = nächstes Foto).
 
-Steuerung in VR: **Linker Stick** = gehen, **rechter Stick** = drehen, **Abzug** = Knöpfe und Leuchtringe auswählen,
-**A/X** = nächste Station, **B/Y** = vorige Station, **Griff** = Tafeln vor dich holen.
+Steuerung in VR: **Linker Stick** = gehen, **rechter Stick** = zur Seite drehen, vor/zurück gehen,
+**auf den Boden zielen, Abzug halten und loslassen** = dorthin springen (ohne Controller: Daumen und Zeigefinger zusammendrücken),
+**Abzug** = Knöpfe und Leuchtringe auswählen, **A/X** = nächste Station, **B/Y** = vorige Station, **Griff** = Tafeln vor dich holen.
 
-Steuerung am PC (pc-version.html): **Maus ziehen** oder **ins Bild klicken** (dann steuert die Maus den Blick wie im Spiel, **Esc** beendet),
-**W A S D / Pfeiltasten** = gehen und drehen, **Shift** = schneller, **N / B** = nächste / vorige Station.
+Steuerung am PC und Handy (pc-version.html): **Maus/Finger ziehen** = umsehen, **auf den Boden klicken/tippen** = dorthin gehen,
+**Laufknopf unten rechts** oder **W A S D** = gehen, **Q / E** oder **← / →** = drehen, **Shift** = schneller, **N / B** = nächste / vorige Station.
+Wer `index.html` ohne VR-Brille öffnet, wird automatisch zur PC-Version weitergeleitet.
 Wer in einen Leuchtring hineinläuft, bekommt die Erklärung zu dieser Station. Man hört Schritte auf Kies und Gras und leisen Wind.
 Beim Gehen auf einer 360°-Station wird automatisch das 3D-Modell gezeigt, denn die Fotos sind Standbilder.
 

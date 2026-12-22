@@ -733,10 +733,13 @@ function updateVRButton() {
   $('vr').textContent = vrOK ? t('vr') : t('noVR');
   $('vr').disabled = !vrOK;
 }
-navigator.xr?.isSessionSupported('immersive-vr').then(ok => { vrOK = ok; refresh(); }).catch(() => {});
+// Reine VR-Seite ohne VR-Brille (z. B. am PC): automatisch zur PC-Version, dort kann man laufen
+const zurPC = () => { if (NUR_VR) location.replace('pc-version.html' + location.hash); };
+if (!navigator.xr) zurPC();
+navigator.xr?.isSessionSupported('immersive-vr').then(ok => { vrOK = ok; if (!ok) zurPC(); refresh(); }).catch(zurPC);
 $('vr').addEventListener('click', async () => {
   try {
-    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
     await renderer.xr.setSession(session);
   } catch (e) { console.warn(e); }
 });
@@ -748,6 +751,7 @@ renderer.xr.addEventListener('sessionstart', () => {
 renderer.xr.addEventListener('sessionend', () => {
   document.body.classList.remove('xr');
   panel.visible = false;
+  aim = null; arc.visible = jumpRing.visible = false;
   camera.position.set(0, 1.65, 0);
   goTo(cur, true);
 });
@@ -824,16 +828,45 @@ el.addEventListener('pointermove', e => {
   applyLook();
   drag.x = e.clientX; drag.y = e.clientY;
 });
+// Punkt auf dem Boden unter Bildschirmposition (x, y in -1..1), höchstens 60 m entfernt
+function groundAt(x, y) {
+  ndc.set(x, y);
+  ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  if (d.y > -0.01) return null;
+  const k = -o.y / d.y;
+  if (k > 60) return null;
+  return { x: o.x + d.x * k, z: o.z + d.z * k };
+}
+let glide = null;   // Ziel beim Klick/Tippen auf den Boden
 el.addEventListener('pointerup', e => {
-  if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
-    const onRing = pickAt(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    // Kurzer Klick ins Bild (nicht auf einen Ring): Maus-Blick wie im Spiel einschalten
-    if (!onRing && e.pointerType === 'mouse' && !renderer.xr.isPresenting) {
-      try { const r = el.requestPointerLock(); r?.catch?.(() => {}); } catch (err) {}
+  if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6 && !renderer.xr.isPresenting) {
+    const x = e.clientX / innerWidth * 2 - 1, y = -(e.clientY / innerHeight) * 2 + 1;
+    // Kurzer Klick: auf einen Leuchtring = Station, auf den Boden = dorthin gehen
+    if (!pickAt(x, y)) {
+      const p = pano.visible ? null : groundAt(x, y);
+      if (p && !blocked(p.x, p.z)) { glide = { x: p.x, z: p.z, t: 0 }; startAudio(); }
+      else if (pano.visible) leavePano();
     }
   }
   drag = null;
 });
+// Laufknopf (Joystick) für Touch und Maus
+const joy = { x: 0, y: 0 };
+const pad = $('pad');
+if (pad) {
+  const knob = pad.firstElementChild;
+  const padMove = e => {
+    const r = pad.getBoundingClientRect();
+    let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    const l = Math.max(1, Math.hypot(x, y));
+    joy.x = x / l; joy.y = y / l;
+    knob.style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`;
+  };
+  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); padMove(e); startAudio(); e.preventDefault(); });
+  pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
+  for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { joy.x = joy.y = 0; knob.style.transform = ''; });
+}
 document.addEventListener('pointerlockchange', () => {
   document.body.classList.toggle('locked', locked());
   if (locked()) toast(t('lockHint'));
@@ -945,15 +978,53 @@ const controllers = [0, 1].map(i => {
   c.userData = { line, dot, hit: null };
   c.addEventListener('selectstart', () => {
     const h = c.userData.hit;
-    if (!h) return;
+    // Nicht auf Tafel oder Leuchtring gezielt: Abzug (oder Daumen+Zeigefinger) halten = Sprungziel wählen
+    if (!h) { aim = c; return; }
     if (h.object === panel) doButton(panelClick(h.uv));
     else if (h.object === board) { fotoIdx++; drawBoard(); }
     else goTo(h.object.userData.station);
   });
+  c.addEventListener('selectend', () => {
+    if (aim === c && jumpTarget) jumpTo(jumpTarget.x, jumpTarget.z);
+    if (aim === c) aim = null;
+  });
+  c.addEventListener('disconnected', () => { if (aim === c) aim = null; });
   c.addEventListener('squeezestart', placePanel);
   rig.add(c);
   return c;
 });
+// Springen: Bogen vom Controller bis zum Boden, Ring zeigt das Ziel
+let aim = null, jumpTarget = null;
+const arcPos = new Float32Array(60 * 3);
+const arc = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(arcPos, 3)),
+  new THREE.LineBasicMaterial({ color: 0xf0c27a, fog: false }));
+arc.frustumCulled = false; arc.visible = false; scene.add(arc);
+const jumpRing = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xf0c27a, fog: false }));
+jumpRing.visible = false; scene.add(jumpRing);
+function updateAim() {
+  jumpTarget = null; arc.visible = !!aim; jumpRing.visible = false;
+  if (!aim) return;
+  const p = new THREE.Vector3().setFromMatrixPosition(aim.matrixWorld);
+  tmpM.identity().extractRotation(aim.matrixWorld);
+  const v = new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM).multiplyScalar(12);
+  const a = arc.geometry.attributes.position;
+  let n = 0;
+  while (n < 60) {
+    a.setXYZ(n++, p.x, p.y, p.z);
+    if (p.y <= 0) { if (!blocked(p.x, p.z)) jumpTarget = { x: p.x, z: p.z }; break; }
+    p.addScaledVector(v, 0.05); v.y -= 9.8 * 0.05;
+  }
+  arc.geometry.setDrawRange(0, n); a.needsUpdate = true;
+  if (jumpTarget) { jumpRing.visible = true; jumpRing.position.set(jumpTarget.x, 0.06, jumpTarget.z); }
+}
+function jumpTo(x, z) {
+  const head = new THREE.Vector3();
+  camera.getWorldPosition(head);
+  rig.position.x += x - head.x; rig.position.z += z - head.z;
+  leavePano();
+  checkArrive();
+}
 const tmpM = new THREE.Matrix4();
 function updateControllers() {
   let newHover = null;
@@ -990,14 +1061,18 @@ function updateGamepads() {
     const gp = src.gamepad;
     if (!gp) continue;
     const st = padState.get(src) || { turn: false, a: false, b: false };
-    const ax = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
-    const ay = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
-    if (src.handedness === 'left') {
+    // Stick lesen: je nach Controller steckt er in axes[2/3] oder axes[0/1] – der stärkere gewinnt
+    let ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (gp.axes.length >= 4 && Math.hypot(gp.axes[2], gp.axes[3]) > Math.hypot(ax, ay)) { ax = gp.axes[2]; ay = gp.axes[3]; }
+    if (src.handedness === 'right') {
+      // Rechter Stick: zur Seite = drehen, vor/zurück = gehen
+      if (Math.abs(ax) > Math.abs(ay)) {
+        if (Math.abs(ax) > 0.7 && !st.turn) { snapTurn(-Math.sign(ax) * Math.PI / 6); st.turn = true; }
+      } else if (Math.abs(ay) > 0.15) vrMove.y += ay;
+      if (Math.abs(ax) < 0.3) st.turn = false;
+    } else if (Math.hypot(ax, ay) > 0.15) {
       // Linker Stick: gehen in Blickrichtung
-      if (Math.hypot(ax, ay) > 0.15) { vrMove.x += ax; vrMove.y += ay; }
-    } else {
-      if (Math.abs(ax) > 0.7 && !st.turn) { snapTurn(-Math.sign(ax) * Math.PI / 6); st.turn = true; }
-      else if (Math.abs(ax) < 0.3) st.turn = false;
+      vrMove.x += ax; vrMove.y += ay;
     }
     const a = !!gp.buttons[4]?.pressed, b = !!gp.buttons[5]?.pressed;
     if (a && !st.a) goTo(cur + 1);
@@ -1028,8 +1103,10 @@ renderer.setAnimationLoop(() => {
   if (xr) {
     updateGamepads();
     updateControllers();
+    updateAim();
     f = -vrMove.y; r = vrMove.x;
   } else {
+    if (joy.x || joy.y) { f -= joy.y; r += joy.x; }
     if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
     if (keys.has('KeyD')) r += 1;
@@ -1041,11 +1118,23 @@ renderer.setAnimationLoop(() => {
   const len = Math.hypot(f, r);
   if (len > 1) { f /= len; r /= len; }
   if (len > 0.05 && !fading) leavePano();
+  if (len > 0.05 || xr || fading) glide = null;   // eigene Steuerung hat Vorrang vor dem Klick-Ziel
   camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
   side.crossVectors(fwd, Y);
   const speed = run ? 5.5 : 2.2;
   const target = new THREE.Vector3().addScaledVector(fwd, f * speed).addScaledVector(side, r * speed);
-  vel.lerp(target, Math.min(1, dt * (len > 0.05 ? 6 : 9)));
+  if (glide) {
+    // Zum angeklickten Punkt gehen, abbremsen kurz vor dem Ziel
+    const h = new THREE.Vector3(); camera.getWorldPosition(h);
+    const gx = glide.x - h.x, gz = glide.z - h.z, gl = Math.hypot(gx, gz);
+    const gs = Math.min(3.2, gl * 2);
+    // Kommt man nicht mehr näher (Wand im Weg), bleibt man stehen
+    if (gl < (glide.best ?? Infinity) - 0.02) { glide.best = gl; glide.t = 0; } else glide.t += dt;
+    if (gl < 0.15 || glide.t > 0.6) glide = null;
+    else target.set(gx / gl * gs, 0, gz / gl * gs);
+  }
+  const moving = len > 0.05 || !!glide;
+  vel.lerp(target, Math.min(1, dt * (moving ? 6 : 9)));
   const v = Math.hypot(vel.x, vel.z);
   if (v > 0.05) {
     walk(vel.x * dt, vel.z * dt);

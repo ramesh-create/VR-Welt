@@ -45,6 +45,10 @@ figure{margin:0}
 figure img{display:block;width:100%;max-height:300px;object-fit:contain;background:#0d0e10;border-radius:8px}
 figcaption{font-size:14px;line-height:1.35;margin-top:6px}
 figcaption span{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#pad{position:fixed;right:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(21,23,26,.55);border:2px solid var(--acc);display:grid;place-items:center;touch-action:none;cursor:grab;z-index:2}
+#pad span{width:48px;height:48px;border-radius:50%;background:var(--acc);pointer-events:none;transition:transform .08s}
+body.xr #pad{display:none}
+@media(max-width:700px){#pad{bottom:calc(46dvh + 20px);right:16px;width:104px;height:104px}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);font-size:18px;z-index:5}
 body.xr #card{display:none}
 body.locked::after{content:"";position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}
@@ -65,6 +69,7 @@ body.locked::after{content:"";position:fixed;left:50%;top:50%;width:8px;height:8
 <div id="loading">Wird geladen … / Loading …</div>
 <div id="stage"></div>
 <div id="toast" hidden role="status"></div>
+<div id="pad" role="img" aria-label="Laufknopf: ziehen zum Gehen / drag to walk"><span></span></div>
 <header>
   <div class="brand"><b id="brand">KZ-Gedenkstätte Dachau</b><span id="sub">Virtueller Rundgang</span></div>
   <nav id="langs" aria-label="Sprache / Language"></nav>
